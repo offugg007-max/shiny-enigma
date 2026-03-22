@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Goal Tracker Pro</title>
+    <!-- Tailwind CSS 3 CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- React CDNs -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Framer Motion CDN -->
+    <script src="https://unpkg.com/framer-motion@10.16.4/dist/framer-motion.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        headline: ["Manrope", "sans-serif"],
+                        body: ["Inter", "sans-serif"],
+                        label: ["Inter", "sans-serif"],
+                    },
+                    colors: {
+                        primary: 'var(--color-primary)',
+                        'primary-container': 'var(--color-primary-container)',
+                        'primary-fixed-dim': 'var(--color-primary-fixed-dim)',
+                        'secondary-container': 'var(--color-secondary-container)',
+                        'tertiary-fixed': 'var(--color-tertiary-fixed)',
+                        'tertiary-fixed-dim': 'var(--color-tertiary-fixed-dim)',
+                        surface: 'var(--color-surface)',
+                        'surface-container-low': 'var(--color-surface-container-low)',
+                        'surface-container-lowest': 'var(--color-surface-container-lowest)',
+                        'surface-container-high': 'var(--color-surface-container-high)',
+                        'on-surface': 'var(--color-on-surface)',
+                        'on-surface-variant': 'var(--color-on-surface-variant)',
+                        'on-primary': 'var(--color-on-primary)',
+                        error: 'var(--color-error)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --color-primary: #2e6858;
+            --color-primary-container: #488170;
+            --color-primary-fixed-dim: #98d2be;
+            --color-secondary-container: #1471e6;
+            --color-tertiary-fixed: #ffdbcb;
+            --color-tertiary-fixed-dim: #ffb691;
+            --color-surface: #f8f9fa;
+            --color-surface-container-low: #f3f4f5;
+            --color-surface-container-lowest: #ffffff;
+            --color-surface-container-high: #e7e8e9;
+            --color-on-surface: #191c1d;
+            --color-on-surface-variant: #414754;
+            --color-on-primary: #ffffff;
+            --color-error: #ba1a1a;
+            --glass-bg: 248, 249, 250;
+        }
+        .dark {
+            --color-surface: #0a0a0a;
+            --color-surface-container-low: #1a1a1a;
+            --color-surface-container-lowest: #242424;
+            --color-surface-container-high: #2a2a2a;
+            --color-on-surface: #f0f0f0;
+            --color-on-surface-variant: #a0a0a0;
+            --color-primary: #98d2be;
+            --color-primary-container: #488170;
+            --color-primary-fixed-dim: #2e6858;
+            --color-on-primary: #000000;
+            --color-error: #ffb4ab;
+            --glass-bg: 10, 10, 10;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            background-color: var(--color-surface);
+            color: var(--color-on-surface);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        .glass {
+            backdrop-filter: blur(16px);
+            background: rgba(var(--glass-bg, 248, 249, 250), 0.8);
+            border-bottom: 1px solid rgba(193, 198, 214, 0.2);
+        }
+        
+        .stunning-gradient {
+            background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-container) 100%);
+        }
+        .stunning-card {
+            background: var(--color-surface-container-lowest);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.04);
+            border: 1px solid rgba(193, 198, 214, 0.1);
+            transition: all 0.3s ease;
+        }
+        .dark .stunning-card {
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .pb-safe {
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface">
+    <div id="root">
+        <div id="loading-screen" class="min-h-screen flex flex-col items-center justify-center p-6 text-center">
+            <div class="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mb-4"></div>
+            <h2 class="text-xl font-bold text-on-surface">Loading Goal Tracker...</h2>
+            <p class="text-sm text-on-surface-variant opacity-60 mt-2">This may take a moment on the first load.</p>
+        </div>
+    </div>
+
+    <script type="text/babel" data-presets="react">
+        const { useState, useEffect, useMemo, useCallback } = React;
+
+        // Framer Motion global check
+        const motion = window.framerMotion ? window.framerMotion.motion : (window.Motion ? window.Motion.motion : { div: (props) => <div {...props} />, span: (props) => <span {...props} />, circle: (props) => <circle {...props} /> });
+        const AnimatePresence = window.framerMotion ? window.framerMotion.AnimatePresence : (window.Motion ? window.Motion.AnimatePresence : ({children}) => children);
+
+        // --- Lucide Icon Wrapper ---
+        const Icon = ({ name, size = 24, className = "", fill = "none" }) => {
+            useEffect(() => {
+                if (window.lucide) {
+                    window.lucide.createIcons();
+                }
+            }, [name]);
+            return <i data-lucide={name} style={{ width: size, height: size }} className={className}></i>;
+        };
+
+        // --- Store Logic ---
+        const STORAGE_KEY = 'goal_tracker_state_v3';
+        const THEME_KEY = 'goal_tracker_theme';
+
+        const generateId = () => {
+            if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+            return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+        };
+
+        const COLORS = [
+          '#2e6858', // Forest
+          '#3b82f6', // Blue
+          '#8b5cf6', // Violet
+          '#ec4899', // Pink
+          '#f59e0b', // Amber
+          '#10b981', // Emerald
+          '#6366f1', // Indigo
+          '#ef4444', // Red
+        ];
+
+        const loadState = () => {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try { 
+                    const parsed = JSON.parse(saved);
+                    return {
+                        goals: parsed.goals || [],
+                        activeGoalId: parsed.activeGoalId || null
+                    };
+                } catch { 
+                    return { goals: [], activeGoalId: null }; 
+                }
+            }
+            return { goals: [], activeGoalId: null };
+        };
+
+        const saveState = (state) => {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        };
+
+        const calculateTotalSaved = (transactions) => {
+            return transactions.reduce((sum, t) => t.type === 'withdrawal' ? sum - t.amount : sum + t.amount, 0);
+        };
+
+        const getStreak = (goal) => {
+          if (!goal.lastActiveDate) return 0;
+          
+          const today = new Date().toISOString().split('T')[0];
+          const lastActive = goal.lastActiveDate;
+          
+          if (lastActive === today) return goal.streak;
+          
+          const yesterday = new Date();
+          yesterday.setDate(yesterday.getDate() - 1);
+          const yesterdayStr = yesterday.toISOString().split('T')[0];
+          
+          if (lastActive === yesterdayStr) return goal.streak;
+          
+          return 0; // Streak broken
+        };
+
+        // --- Components ---
+        const IconButton = ({ icon, onClick, className = "", active = false }) => (
+            <button 
+                onClick={onClick}
+                className={`p-2 rounded-full transition-all active:scale-95 flex items-center justify-center ${active ? 'bg-primary/20 text-primary' : 'hover:bg-surface-container-low text-on-surface-variant'} ${className}`}
+            >
+                <Icon name={icon} size={24} />
+            </button>
+        );
+
+        const BottomNav = ({ activeTab, onTabChange }) => (
+            <nav className="fixed bottom-0 left-0 w-full z-50 glass flex justify-around items-center pb-safe pt-2 px-4 rounded-t-3xl shadow-2xl">
+                {[
+                    { id: 'home', icon: 'home', label: 'Home' },
+                    { id: 'history', icon: 'history', label: 'History' },
+                    { id: 'goals', icon: 'target', label: 'Goals' },
+                    { id: 'settings', icon: 'settings', label: 'Settings' },
+                ].map((tab) => (
+                    <button 
+                        key={tab.id}
+                        onClick={() => onTabChange(tab.id)}
+                        className={`flex flex-col items-center justify-center px-4 py-2 rounded-2xl transition-all ${activeTab === tab.id ? 'bg-primary/20 text-primary' : 'text-on-surface-variant'}`}
+                    >
+                        <Icon name={tab.icon} size={20} />
+                        <span className="text-[10px] font-bold uppercase tracking-widest mt-1">{tab.label}</span>
+                        {activeTab === tab.id && (
+                            <motion.div layoutId="activeTabDot" className="w-1 h-1 bg-primary rounded-full mt-0.5" />
+                        )}
+                    </button>
+                ))}
+            </nav>
+        );
+
+        // --- Screens ---
+        const Onboarding = ({ onComplete }) => {
+            const [title, setTitle] = useState('');
+            const [amount, setAmount] = useState('');
+
+            return (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="min-h-screen flex flex-col items-center justify-center p-6 text-center space-y-8">
+                    <header className="fixed top-0 left-0 w-full px-6 py-8 flex items-center gap-4">
+                        <Icon name="target" className="text-primary" />
+                        <h1 className="font-headline font-bold text-xl text-primary">Goal Tracker</h1>
+                    </header>
+                    <div className="space-y-4">
+                        <h2 className="text-2xl font-bold text-on-surface">Create your first goal</h2>
+                        <p className="text-sm text-on-surface-variant/80">What are you saving for?</p>
+                    </div>
+                    <div className="w-full max-w-md space-y-6">
+                        <div className="bg-surface-container-low rounded-2xl p-4 border-b-2 border-outline-variant/20 focus-within:border-primary transition-all">
+                            <label className="block text-left text-[11px] uppercase tracking-widest text-on-surface-variant mb-1">Goal Name</label>
+                            <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} className="w-full bg-transparent border-none focus:ring-0 text-xl font-bold text-on-surface" placeholder="e.g., Europe Trip" />
+                        </div>
+                        <div className="bg-surface-container-low rounded-2xl p-4 border-b-2 border-outline-variant/20 focus-within:border-primary transition-all">
+                            <label className="block text-left text-[11px] uppercase tracking-widest text-on-surface-variant mb-1">Target Amount</label>
+                            <div className="flex items-center">
+                                <span className="text-primary text-xl mr-2">₹</span>
+                                <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} className="w-full bg-transparent border-none focus:ring-0 text-2xl font-bold text-on-surface" placeholder="0" />
+                            </div>
+                        </div>
+                    </div>
+                    <button onClick={() => title && amount && onComplete(title, Number(amount))} className="w-full max-w-md py-5 rounded-full stunning-gradient text-white font-bold text-lg shadow-lg active:scale-95 transition-all">Start Saving</button>
+                </motion.div>
+            );
+        };
+
+        const Dashboard = ({ goal, onAddClick, toggleTheme, theme, onTabChange }) => {
+            const totalSaved = useMemo(() => calculateTotalSaved(goal.transactions), [goal.transactions]);
+            const remaining = Math.max(0, goal.targetAmount - totalSaved);
+            const progress = Math.min(100, Math.round((totalSaved / goal.targetAmount) * 100)) || 0;
+            const streak = getStreak(goal);
+
+            return (
+                <div className="pt-24 pb-32 px-6 max-w-2xl mx-auto min-h-screen">
+                    <header className="fixed top-0 left-0 w-full z-50 glass flex justify-between items-center px-6 py-4">
+                        <div className="flex items-center gap-4">
+                            <div className="w-10 h-10 rounded-xl stunning-gradient flex items-center justify-center text-white shadow-lg">
+                                <Icon name="target" size={20} />
+                            </div>
+                            <h1 className="font-bold text-xl text-on-surface">{goal.title}</h1>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <IconButton icon={theme === 'light' ? 'moon' : 'sun'} onClick={toggleTheme} />
+                            <IconButton icon="settings" onClick={() => onTabChange('settings')} />
+                        </div>
+                    </header>
+
+                    <section className="mt-8 mb-10">
+                        <div className="stunning-card p-8 rounded-[2.5rem] relative overflow-hidden">
+                            <span className="text-[10px] tracking-widest uppercase font-bold text-on-surface-variant opacity-60">Wealth Milestone</span>
+                            <div className="mt-2 text-[3.5rem] font-extrabold tracking-tighter text-on-surface">₹{remaining.toLocaleString('en-IN')}</div>
+                            <p className="text-sm text-on-surface-variant">Remaining to reach your goal</p>
+                            
+                            <div className="mt-8 flex items-center gap-6">
+                                <div className="relative w-20 h-20 flex items-center justify-center">
+                                    <svg className="w-full h-full transform -rotate-90 absolute">
+                                        <circle cx="40" cy="40" r="36" stroke="var(--color-surface-container-high)" strokeWidth="8" fill="transparent" />
+                                        <motion.circle 
+                                            cx="40" cy="40" r="36" stroke="var(--color-primary)" strokeWidth="8" fill="transparent" 
+                                            strokeDasharray="226" initial={{ strokeDashoffset: 226 }} animate={{ strokeDashoffset: 226 - (226 * progress) / 100 }}
+                                            transition={{ duration: 1.5, ease: "easeOut" }}
+                                        />
+                                    </svg>
+                                    <span className="font-bold text-sm text-on-surface">{progress}%</span>
+                                </div>
+                                <div className="flex-grow space-y-1">
+                                    <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
+                                        <span>Progress</span>
+                                        <span>₹{totalSaved.toLocaleString('en-IN')}</span>
+                                    </div>
+                                    <div className="h-2 w-full bg-surface-container-high rounded-full overflow-hidden">
+                                        <motion.div initial={{ width: 0 }} animate={{ width: `${progress}%` }} className="h-full bg-primary" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section className="grid grid-cols-2 gap-4 mb-10">
+                        <div className="stunning-card p-5 rounded-3xl">
+                            <Icon name="flame" className="text-orange-500 mb-2" fill="currentColor" />
+                            <p className="text-[10px] uppercase font-bold text-on-surface-variant opacity-60">Streak</p>
+                            <p className="text-xl font-bold text-on-surface">{streak} Days</p>
+                        </div>
+                        <div className="stunning-card p-5 rounded-3xl">
+                            <Icon name="trending-up" className="text-primary mb-2" />
+                            <p className="text-[10px] uppercase font-bold text-on-surface-variant opacity-60">Status</p>
+                            <p className="text-xl font-bold text-primary">On Track</p>
+                        </div>
+                    </section>
+
+                    <section className="mb-10">
+                        <h3 className="text-[11px] tracking-widest uppercase text-on-surface-variant opacity-60 mb-4 px-2">Quick Actions</h3>
+                        <div className="grid grid-cols-3 gap-4">
+                            <button onClick={onAddClick} className="flex flex-col items-center gap-2 group">
+                                <div className="w-14 h-14 rounded-2xl bg-surface-container-high flex items-center justify-center text-on-surface-variant group-hover:bg-primary group-hover:text-white transition-all shadow-sm">
+                                    <Icon name="plus" size={24} />
+                                </div>
+                                <span className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Add</span>
+                            </button>
+                            <button className="flex flex-col items-center gap-2 group">
+                                <div className="w-14 h-14 rounded-2xl bg-surface-container-high flex items-center justify-center text-on-surface-variant group-hover:bg-blue-500 group-hover:text-white transition-all shadow-sm">
+                                    <Icon name="zap" size={24} />
+                                </div>
+                                <span className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Boost</span>
+                            </button>
+                            <button className="flex flex-col items-center gap-2 group">
+                                <div className="w-14 h-14 rounded-2xl bg-surface-container-high flex items-center justify-center text-on-surface-variant group-hover:bg-orange-500 group-hover:text-white transition-all shadow-sm">
+                                    <Icon name="shield-check" size={24} />
+                                </div>
+                                <span className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Secure</span>
+                            </button>
+                        </div>
+                    </section>
+
+                    <div className="fixed bottom-24 right-6 z-[60]">
+                        <button onClick={onAddClick} className="w-16 h-16 rounded-[24px] stunning-gradient text-white shadow-2xl flex items-center justify-center active:scale-95 transition-all">
+                            <Icon name="plus" size={32} />
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        const History = ({ goal, onDeleteTransaction }) => {
+            const [search, setSearch] = useState('');
+            const [filter, setFilter] = useState('all');
+            const [isSearching, setIsSearching] = useState(false);
+
+            const filtered = useMemo(() => {
+                return goal.transactions.filter(t => {
+                    const matchesSearch = t.description.toLowerCase().includes(search.toLowerCase()) || t.amount.toString().includes(search);
+                    const matchesFilter = filter === 'all' || t.type === filter;
+                    return matchesSearch && matchesFilter;
+                }).slice().reverse();
+            }, [goal.transactions, search, filter]);
+
+            return (
+                <div className="pt-24 pb-32 px-6 max-w-2xl mx-auto">
+                    <header className="fixed top-0 left-0 w-full z-50 glass flex items-center justify-between px-6 py-4">
+                        <h1 className="font-bold text-2xl text-on-surface">History</h1>
+                        <div className="flex gap-2">
+                            <IconButton icon="search" onClick={() => setIsSearching(!isSearching)} active={isSearching} />
+                        </div>
+                    </header>
+                    
+                    <AnimatePresence>
+                        {isSearching && (
+                            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="mb-6 overflow-hidden">
+                                <div className="bg-surface-container-low rounded-2xl p-3 flex items-center gap-3 border border-outline-variant/20">
+                                    <Icon name="search" size={18} className="text-on-surface-variant" />
+                                    <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search transactions..." className="bg-transparent border-none focus:ring-0 flex-grow text-sm text-on-surface" autoFocus />
+                                    {search && <IconButton icon="x" onClick={() => setSearch('')} className="p-1" />}
+                                </div>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+
+                    <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
+                        {['all', 'deposit', 'withdrawal'].map(f => (
+                            <button key={f} onClick={() => setFilter(f)} className={`px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all ${filter === f ? 'bg-primary text-white' : 'bg-surface-container-low text-on-surface-variant'}`}>{f}</button>
+                        ))}
+                    </div>
+
+                    <div className="space-y-4">
+                        {filtered.length === 0 ? (
+                            <div className="text-center py-12 opacity-40">
+                                <Icon name="history" size={48} className="mx-auto mb-4" />
+                                <p className="font-bold text-on-surface">No transactions found</p>
+                            </div>
+                        ) : (
+                            filtered.map(t => (
+                                <div key={t.id} className="stunning-card p-4 rounded-2xl flex items-center justify-between group">
+                                    <div className="flex items-center gap-4">
+                                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${t.type === 'withdrawal' ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'}`}>
+                                            <Icon name={t.type === 'withdrawal' ? 'arrow-down-circle' : 'arrow-up-circle'} size={20} />
+                                        </div>
+                                        <div>
+                                            <p className="font-bold text-on-surface">{t.description}</p>
+                                            <p className="text-[10px] text-on-surface-variant opacity-60">{new Date(t.date).toLocaleDateString()}</p>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-4">
+                                        <p className={`font-bold text-lg ${t.type === 'withdrawal' ? 'text-red-600' : 'text-primary'}`}>
+                                            {t.type === 'withdrawal' ? '-' : '+'}₹{t.amount.toLocaleString('en-IN')}
+                                        </p>
+                                        <button onClick={() => onDeleteTransaction(t.id)} className="text-on-surface-variant/20 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-all"><Icon name="trash-2" size={18} /></button>
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const GoalsList = ({ goals, onSelect, onAdd, onDelete, onEdit }) => (
+            <div className="pt-24 pb-32 px-6 max-w-2xl mx-auto">
+                <header className="fixed top-0 left-0 w-full z-50 glass flex items-center justify-between px-6 py-4">
+                    <h1 className="font-bold text-2xl text-on-surface">My Goals</h1>
+                    <IconButton icon="plus" onClick={onAdd} />
+                </header>
+                <div className="space-y-4 mt-8">
+                    {goals.map(g => {
+                        const totalSaved = calculateTotalSaved(g.transactions);
+                        const progress = Math.min(100, Math.round((totalSaved / g.targetAmount) * 100)) || 0;
+                        return (
+                            <div key={g.id} onClick={() => onSelect(g.id)} className="stunning-card p-6 rounded-3xl cursor-pointer group relative overflow-hidden">
+                                <div className="flex justify-between items-start mb-4">
+                                    <div>
+                                        <h3 className="font-bold text-xl text-on-surface">{g.title}</h3>
+                                        <p className="text-sm text-on-surface-variant opacity-60">Target: ₹{g.targetAmount.toLocaleString('en-IN')}</p>
+                                    </div>
+                                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-all">
+                                        <button onClick={(e) => { e.stopPropagation(); onEdit(g); }} className="p-2 text-on-surface-variant hover:text-primary"><Icon name="edit-2" size={18} /></button>
+                                        <button onClick={(e) => { e.stopPropagation(); if(confirm('Delete this goal?')) onDelete(g.id); }} className="p-2 text-red-400 hover:text-red-600"><Icon name="trash-2" size={18} /></button>
+                                    </div>
+                                </div>
+                                <div className="space-y-2">
+                                    <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest text-primary">
+                                        <span>Progress</span>
+                                        <span>{progress}%</span>
+                                    </div>
+                                    <div className="h-2 w-full bg-surface-container-high rounded-full overflow-hidden">
+                                        <div className="h-full bg-primary" style={{ width: `${progress}%` }} />
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })}
+                    <button onClick={onAdd} className="w-full p-8 border-2 border-dashed border-outline-variant/30 rounded-3xl text-on-surface-variant hover:border-primary hover:text-primary hover:bg-primary/5 transition-all font-bold">+ Add New Goal</button>
+                </div>
+            </div>
+        );
+
+        const SettingsScreen = ({ onReset, onExport }) => (
+            <div className="pt-24 pb-32 px-6 max-w-2xl mx-auto">
+                <header className="fixed top-0 left-0 w-full z-50 glass flex items-center justify-between px-6 py-4">
+                    <h1 className="font-bold text-2xl text-on-surface">Settings</h1>
+                </header>
+                <div className="space-y-6 mt-8">
+                    <section>
+                        <h3 className="text-[11px] tracking-widest uppercase text-on-surface-variant opacity-60 mb-4 px-2">Data Management</h3>
+                        <div className="space-y-3">
+                            <button onClick={onExport} className="w-full stunning-card p-5 rounded-2xl flex items-center justify-between text-left">
+                                <div className="flex items-center gap-4">
+                                    <div className="w-10 h-10 bg-blue-100 text-blue-600 rounded-xl flex items-center justify-center"><Icon name="download" size={20} /></div>
+                                    <div><p className="font-bold text-on-surface">Export Data</p><p className="text-xs text-on-surface-variant">Download your goal history</p></div>
+                                </div>
+                                <Icon name="chevron-right" size={20} className="opacity-30" />
+                            </button>
+                            <button onClick={onReset} className="w-full stunning-card p-5 rounded-2xl flex items-center justify-between text-left">
+                                <div className="flex items-center gap-4">
+                                    <div className="w-10 h-10 bg-red-100 text-red-600 rounded-xl flex items-center justify-center"><Icon name="rotate-ccw" size={20} /></div>
+                                    <div><p className="font-bold text-on-surface">Reset All Data</p><p className="text-xs text-on-surface-variant">Clear all goals and settings</p></div>
+                                </div>
+                                <Icon name="chevron-right" size={20} className="opacity-30" />
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        );
+
+        const GoalEditModal = ({ isOpen, onClose, onSave, goal }) => {
+            const [title, setTitle] = useState('');
+            const [amount, setAmount] = useState('');
+            useEffect(() => { if (goal) { setTitle(goal.title); setAmount(goal.targetAmount.toString()); } }, [goal, isOpen]);
+            if (!isOpen || !goal) return null;
+            return (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-black/20 backdrop-blur-sm">
+                    <div className="bg-surface-container-lowest w-full max-w-sm rounded-[2.5rem] p-8 shadow-2xl relative">
+                        <button onClick={onClose} className="absolute top-6 right-6 text-on-surface-variant"><Icon name="x" /></button>
+                        <h2 className="text-2xl font-bold text-center mb-8 text-on-surface">Edit Goal</h2>
+                        <div className="space-y-6">
+                            <div className="bg-surface-container-low rounded-2xl p-4 border-b-2 border-outline-variant/20 focus-within:border-primary transition-all">
+                                <label className="block text-left text-[11px] uppercase tracking-widest text-on-surface-variant mb-1">Goal Name</label>
+                                <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} className="w-full bg-transparent border-none focus:ring-0 text-xl font-bold text-on-surface" />
+                            </div>
+                            <div className="bg-surface-container-low rounded-2xl p-4 border-b-2 border-outline-variant/20 focus-within:border-primary transition-all">
+                                <label className="block text-left text-[11px] uppercase tracking-widest text-on-surface-variant mb-1">Target Amount</label>
+                                <div className="flex items-center">
+                                    <span className="text-primary text-xl mr-2">₹</span>
+                                    <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} className="w-full bg-transparent border-none focus:ring-0 text-2xl font-bold text-on-surface" />
+                                </div>
+                            </div>
+                            <button onClick={() => { if(title && amount) { onSave(title, Number(amount)); onClose(); } }} className="w-full py-4 rounded-full stunning-gradient text-white font-bold text-lg">Update Goal</button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const TransactionModal = ({ isOpen, onClose, onSave }) => {
+            const [amount, setAmount] = useState('');
+            const [type, setType] = useState('deposit');
+            const [desc, setDesc] = useState('');
+            if (!isOpen) return null;
+            return (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-black/20 backdrop-blur-sm">
+                    <div className="bg-surface-container-lowest w-full max-w-sm rounded-[2.5rem] p-8 shadow-2xl relative">
+                        <button onClick={onClose} className="absolute top-6 right-6 text-on-surface-variant"><Icon name="x" /></button>
+                        <h2 className="text-2xl font-bold text-center mb-8 text-on-surface">Add Transaction</h2>
+                        <div className="space-y-6">
+                            <div className="flex p-1 bg-surface-container-low rounded-2xl">
+                                <button onClick={() => setType('deposit')} className={`flex-1 py-2 rounded-xl text-sm font-bold transition-all ${type === 'deposit' ? 'bg-surface-container-lowest text-primary shadow-sm' : 'text-on-surface-variant'}`}>Deposit</button>
+                                <button onClick={() => setType('withdrawal')} className={`flex-1 py-2 rounded-xl text-sm font-bold transition-all ${type === 'withdrawal' ? 'bg-surface-container-lowest text-red-600 shadow-sm' : 'text-on-surface-variant'}`}>Withdrawal</button>
+                            </div>
+                            <div className="bg-surface-container-low rounded-2xl p-4 border-b-2 border-outline-variant/20 focus-within:border-primary transition-all">
+                                <label className="text-[10px] uppercase font-bold text-on-surface-variant opacity-60">Amount</label>
+                                <div className="flex items-center">
+                                    <span className="text-primary text-xl mr-2">₹</span>
+                                    <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} className="w-full bg-transparent border-none focus:ring-0 text-2xl font-bold text-on-surface" placeholder="0" autoFocus />
+                                </div>
+                            </div>
+                            <div className="bg-surface-container-low rounded-2xl p-4 border-b-2 border-outline-variant/20 focus-within:border-primary transition-all">
+                                <label className="text-[10px] uppercase font-bold text-on-surface-variant opacity-60">Description</label>
+                                <input type="text" value={desc} onChange={(e) => setDesc(e.target.value)} className="w-full bg-transparent border-none focus:ring-0 text-on-surface" placeholder="e.g., Monthly Savings" />
+                            </div>
+                            <button onClick={() => { if(amount && desc) { onSave(Number(amount), type, desc); onClose(); setAmount(''); setDesc(''); } }} className="w-full py-4 rounded-full stunning-gradient text-white font-bold text-lg shadow-lg active:scale-95 transition-all">Save Transaction</button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        function App() {
+            const [goals, setGoals] = useState([]);
+            const [activeGoalId, setActiveGoalId] = useState(null);
+            const [theme, setTheme] = useState(() => localStorage.getItem(THEME_KEY) || 'light');
+            const [activeTab, setActiveTab] = useState('home');
+            const [isModalOpen, setIsModalOpen] = useState(false);
+            const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+            const [editingGoal, setEditingGoal] = useState(null);
+            const [showOnboarding, setShowOnboarding] = useState(false);
+            const [isLoaded, setIsLoaded] = useState(false);
+
+            useEffect(() => {
+                const state = loadState();
+                setGoals(state.goals);
+                setActiveGoalId(state.activeGoalId);
+                setIsLoaded(true);
+            }, []);
+
+            useEffect(() => {
+                if (isLoaded) {
+                    saveState({ goals, activeGoalId });
+                }
+            }, [goals, activeGoalId, isLoaded]);
+
+            useEffect(() => {
+                document.documentElement.classList.toggle('dark', theme === 'dark');
+                localStorage.setItem(THEME_KEY, theme);
+            }, [theme]);
+
+            const activeGoal = useMemo(() => goals.find(g => g.id === activeGoalId) || null, [goals, activeGoalId]);
+
+            const handleOnboardingComplete = (title, amount) => {
+                const newGoal = { 
+                    id: generateId(), 
+                    title, 
+                    targetAmount: amount, 
+                    transactions: [], 
+                    streak: 1, 
+                    lastActiveDate: new Date().toISOString().split('T')[0], 
+                    color: COLORS[0] 
+                };
+                setGoals(prev => [...prev, newGoal]);
+                setActiveGoalId(newGoal.id);
+                setShowOnboarding(false);
+            };
+
+            const handleAddTransaction = (amount, type, desc) => {
+                if (!activeGoalId) return;
+                const newTransaction = { id: generateId(), amount, date: new Date().toISOString(), type, description: desc };
+                
+                const today = new Date().toISOString().split('T')[0];
+                
+                setGoals(prev => prev.map(g => {
+                    if (g.id === activeGoalId) {
+                        let newStreak = g.streak;
+                        if (type === 'deposit') {
+                            if (g.lastActiveDate !== today) {
+                                const yesterday = new Date();
+                                yesterday.setDate(yesterday.getDate() - 1);
+                                const yesterdayStr = yesterday.toISOString().split('T')[0];
+                                if (g.lastActiveDate === yesterdayStr) newStreak += 1;
+                                else newStreak = 1;
+                            }
+                        }
+                        return { 
+                            ...g, 
+                            transactions: [...g.transactions, newTransaction], 
+                            streak: newStreak, 
+                            lastActiveDate: today 
+                        };
+                    }
+                    return g;
+                }));
+                setIsModalOpen(false);
+            };
+
+            const handleEditGoal = (title, amount) => {
+                if (!editingGoal) return;
+                setGoals(prev => prev.map(g => g.id === editingGoal.id ? { ...g, title, targetAmount: amount } : g));
+            };
+
+            const handleDeleteGoal = (id) => {
+                setGoals(prev => {
+                    const filtered = prev.filter(g => g.id !== id);
+                    if (activeGoalId === id) {
+                        setActiveGoalId(filtered[0]?.id || null);
+                    }
+                    return filtered;
+                });
+            };
+
+            const handleDeleteTransaction = (id) => {
+                if (!activeGoalId) return;
+                setGoals(prev => prev.map(g => g.id === activeGoalId ? { ...g, transactions: g.transactions.filter(t => t.id !== id) } : g));
+            };
+
+            const handleResetData = () => {
+                if (confirm("Are you sure you want to reset all data? This cannot be undone.")) {
+                    localStorage.removeItem(STORAGE_KEY);
+                    window.location.reload();
+                }
+            };
+
+            const handleExportData = () => {
+                const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ goals, activeGoalId }));
+                const downloadAnchorNode = document.createElement('a');
+                downloadAnchorNode.setAttribute("href", dataStr);
+                downloadAnchorNode.setAttribute("download", "goal_tracker_backup.json");
+                document.body.appendChild(downloadAnchorNode);
+                downloadAnchorNode.click();
+                downloadAnchorNode.remove();
+            };
+
+            if (!isLoaded) return null;
+            if (goals.length === 0 || showOnboarding) return <Onboarding onComplete={handleOnboardingComplete} />;
+
+            return (
+                <div className="min-h-screen pb-20 bg-surface transition-colors duration-300">
+                    <AnimatePresence mode="wait">
+                        <motion.div key={activeTab + (activeGoalId || '')} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} transition={{ duration: 0.2 }}>
+                            {activeTab === 'home' && activeGoal && (
+                                <Dashboard 
+                                    goal={activeGoal} 
+                                    onAddClick={() => setIsModalOpen(true)} 
+                                    toggleTheme={() => setTheme(p => p === 'light' ? 'dark' : 'light')} 
+                                    theme={theme} 
+                                    onTabChange={setActiveTab} 
+                                />
+                            )}
+                            {activeTab === 'history' && activeGoal && (
+                                <History 
+                                    goal={activeGoal} 
+                                    onDeleteTransaction={handleDeleteTransaction} 
+                                />
+                            )}
+                            {activeTab === 'goals' && (
+                                <GoalsList 
+                                    goals={goals} 
+                                    onSelect={(id) => { setActiveGoalId(id); setActiveTab('home'); }} 
+                                    onAdd={() => setShowOnboarding(true)} 
+                                    onDelete={handleDeleteGoal} 
+                                    onEdit={(g) => { setEditingGoal(g); setIsEditModalOpen(true); }} 
+                                />
+                            )}
+                            {activeTab === 'settings' && (
+                                <SettingsScreen 
+                                    onReset={handleResetData} 
+                                    onExport={handleExportData} 
+                                />
+                            )}
+                        </motion.div>
+                    </AnimatePresence>
+                    <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />
+                    <TransactionModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onSave={handleAddTransaction} />
+                    <GoalEditModal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} onSave={handleEditGoal} goal={editingGoal} />
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
